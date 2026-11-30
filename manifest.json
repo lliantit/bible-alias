@@ -1,0 +1,20 @@
+{
+  "name": "Bible Alias",
+  "short_name": "Bible Alias",
+  "description": "Християнська гра Аліас для компанії та молодіжних зустрічей",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12213f",
+  "theme_color": "#12213f",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "1416x1416",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
