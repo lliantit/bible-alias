@@ -186,8 +186,11 @@ const shuf = a => {
 };
 const $ = id => document.getElementById(id);
 
-function go(s) {
+function go(s, fromPop = false) {
     if (s !== 'play') clearInterval(tm);
+    if (!CapApp && !fromPop && scr === 'menu' && s !== 'menu') {
+        history.pushState({ scr: s }, '');
+    }
     scr = s;
     draw();
 }
@@ -618,15 +621,18 @@ let sx = 0, sy = 0, tracking = false, dragged = false;
 
 document.addEventListener('touchstart', e => {
     const c = $('cd');
-    if (scr === 'play' && R && !R.paused && c && c.contains(e.target)) {
+    const x = e.touches[0].clientX;
+    const nearEdge = x < 24 || x > window.innerWidth - 24;
+    if (scr === 'play' && R && !R.paused && !nearEdge && c && c.contains(e.target)) {
         tracking = true;
         dragged = false;
-        sx = e.touches[0].clientX;
+        sx = x;
         sy = e.touches[0].clientY;
     } else {
         tracking = false;
     }
 }, { passive: true });
+
 
 document.addEventListener('touchmove', e => {
     if (!tracking || scr !== 'play' || !R || R.paused) return;
@@ -727,6 +733,65 @@ async function init() {
     sv('ba_cat_count', C.length);
     save();
     draw();
+}
+
+// Системна навігація змахами (Android APK + PWA) і автопауза
+const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+
+function autoPause() {
+    if (scr === 'play' && R && !R.train && !R.paused && !R.done) {
+        pause();
+    }
+}
+
+function handleBack(isNative) {
+    if (scr === 'play' && R) {
+        if (R.train) {
+            endRound();
+            return;
+        }
+        if (!R.paused) {
+            pause();
+            if (!isNative) history.pushState({ scr: 'play' }, '');
+            return;
+        }
+        R = null;
+        go('menu', true);
+        return;
+    }
+
+    if (scr === 'rules' || scr === 'settings' || scr === 'catalog' || scr === 'ready' || scr === 'final') {
+        if (scr === 'final') R = null;
+        go('menu', true);
+        return;
+    }
+
+    if (scr === 'result') {
+        if (R && R.fin) finish();
+        else { R = null; go('menu', true); }
+        return;
+    }
+
+    if (scr === 'menu' && isNative && CapApp) {
+        CapApp.exitApp();
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) autoPause();
+});
+
+if (CapApp) {
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) autoPause();
+    });
+    CapApp.addListener('backButton', () => {
+        handleBack(true);
+    });
+} else {
+    window.addEventListener('popstate', () => {
+        if (scr !== 'menu') handleBack(false);
+    });
 }
 
 init();

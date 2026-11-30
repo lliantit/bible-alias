@@ -32,7 +32,7 @@ jobs:
 
           cd /tmp/apk-build
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/status-bar
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/status-bar @capacitor/app
 
           cat << 'EOF' > capacitor.config.json
           {
