@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Prepare Capacitor project
+        run: |
+          mkdir -p /tmp/apk-build/www /tmp/apk-build/assets
+          cp index.html styles.css app.js words.json manifest.json icon.png /tmp/apk-build/www/
+          cp icon.png /tmp/apk-build/assets/logo.png
+
+          cd /tmp/apk-build
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Bible Alias" "com.lliantit.biblealias" --web-dir www
+          npx cap add android
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#12213f' --splashBackgroundColor '#12213f' || true
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd /tmp/apk-build/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/bible-alias.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bible-alias-apk
+          path: bible-alias.apk
