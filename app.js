@@ -2,6 +2,12 @@ let C = [];
 let L = [];
 let RAW = [];
 
+const AUTHOR = {
+    name: 'Ілля Михалюк',
+    tag: '@qwerty_illia',
+    link: 'https://github.com/lliantit/bible-alias'
+};
+
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -21,6 +27,8 @@ if (g && !(Array.isArray(g.teams) && g.teams.length >= 2)) {
     g = null;
     sv('ba_game', null);
 }
+
+// М'які акустичні звуки (Web Audio API)
 const sfx = (() => {
     let ctx = null;
     let master = null;
@@ -47,7 +55,6 @@ const sfx = (() => {
         return ctx;
     };
 
-    // Теплий звук на кшталт маримби / калімби
     const pluck = (freq, delay = 0, dur = 0.28, vol = 0.14) => {
         const c = getCtx();
         if (!c) return;
@@ -79,7 +86,6 @@ const sfx = (() => {
         osc2.start(t); osc2.stop(t + dur * 0.5 + 0.02);
     };
 
-    // М'який дзвіночок / вібрафон для фіналу
     const chime = (freq, delay = 0, dur = 0.65, vol = 0.12) => {
         const c = getCtx();
         if (!c) return;
@@ -103,7 +109,6 @@ const sfx = (() => {
         });
     };
 
-    // Приглушений дерев'яний звук (для пропуску або метронома)
     const wood = (fStart, fEnd, delay = 0, dur = 0.09, vol = 0.11) => {
         const c = getCtx();
         if (!c) return;
@@ -131,37 +136,31 @@ const sfx = (() => {
     };
 
     return {
-        // Вгадано: світлий висхідний тризвук (C5 -> E5 -> G5)
         ok: () => {
             pluck(523.25, 0, 0.22, 0.13);
             pluck(659.25, 0.055, 0.26, 0.14);
             pluck(783.99, 0.11, 0.34, 0.13);
             vib(18);
         },
-        // Пропуск: м'який спадний тон без різкості (E4 -> C4)
         skip: () => {
             wood(349.23, 311.13, 0, 0.11, 0.11);
             wood(277.18, 246.94, 0.055, 0.15, 0.10);
             vib([12, 25, 12]);
         },
-        // Останні 5 секунд: дерев'яний клік (на останніх 3 с трохи вищий)
         tick: (sec = 5) => {
             if (sec <= 3) wood(1080, 740, 0, 0.06, 0.10);
             else wood(840, 560, 0, 0.055, 0.08);
         },
-        // Старт раунду: легкий вступний інтервал (G4 -> C5)
         start: () => {
             pluck(392.00, 0, 0.20, 0.11);
             pluck(523.25, 0.075, 0.32, 0.14);
         },
-        // Кінець раунду: м'який перебір дзвіночка (G5 -> E5 -> C5)
         end: () => {
             chime(783.99, 0, 0.45, 0.11);
             chime(659.25, 0.12, 0.48, 0.11);
             chime(523.25, 0.24, 0.85, 0.14);
             vib([90, 50, 140]);
         },
-        // Перемога у фіналі: урочисте арпеджіо (C5 -> E5 -> G5 -> C6)
         win: () => {
             chime(523.25, 0, 0.45, 0.11);
             chime(659.25, 0.09, 0.50, 0.11);
@@ -171,6 +170,15 @@ const sfx = (() => {
         }
     };
 })();
+
+const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+const CapStatusBar = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+
+if (CapStatusBar) {
+    CapStatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    CapStatusBar.setBackgroundColor({ color: '#12213f' }).catch(() => {});
+    CapStatusBar.setStyle({ style: 'DARK' }).catch(() => {});
+}
 
 const hasGame = () => !!(g && !g.finished && Array.isArray(g.teams) && g.teams.length >= 2);
 const all = () => [...RAW, ...custom];
@@ -240,7 +248,6 @@ function syncRoundState() {
 const V = {
     menu: () => `
 <h1>Bible Alias</h1>
-<p class="sub serif">Поясни слово — і команда вгадає</p>
 <div class="stack">
     ${hasGame() ? `<button class="pri big" onclick="go('ready')">Продовжити гру</button>` : ''}
     <button class="${hasGame() ? '' : 'pri '}big" onclick="newGame()">Нова гра</button>
@@ -249,7 +256,10 @@ const V = {
     <button onclick="go('catalog')">Каталог слів (${all().length})</button>
     <button onclick="go('settings')">Налаштування</button>
     ${deferredInstall ? `<button class="install-btn" onclick="installApp()">Встановити додаток</button>` : ''}
-</div>`,
+</div>
+<footer class="credit">
+    Створив <a href="${AUTHOR.link}" target="_blank" rel="noopener">${AUTHOR.name}</a>
+</footer>`,
 
     rules: () => `
 <h2>Правила</h2>
@@ -260,6 +270,7 @@ const V = {
     <p><b>Вгадано</b> (свайп праворуч) — +1 очко. <b>Пропустити</b> (свайп ліворуч) — −1 очко, якщо штраф увімкнено.</p>
     <p>На екрані результатів можна натиснути на будь-яке слово, щоб виправити помилкове натискання (Вгадано / Пропуск / Скасовано).</p>
     <p>Гра триває, доки одна з команд не набере потрібну кількість очок наприкінці повного кола раундів. Якщо в лідерів нічия — граємо далі.</p>
+    <p class="tag" style="margin-top:16px">Автор проєкту: <b>${AUTHOR.name}</b> (${AUTHOR.tag})</p>
 </div>
 <button onclick="go('menu')">Назад</button>`,
 
@@ -319,9 +330,9 @@ const V = {
 </div>
 <p class="tag">Усього карток: ${all().length} (власних: ${custom.length}).</p>
 ${C.map((n, i) => {
-        const l = all().filter(c => c.c == i);
-        return l.length ? `<details class="panel" ${openCats.has(i) ? 'open' : ''} ontoggle="this.open?openCats.add(${i}):openCats.delete(${i})"><summary><b>${n}</b> (${l.length})</summary>${l.map(c => `<p><b>${esc(c.w)}</b> <span class="tag">${L[c.l - 1]}</span>${c.f && c.f.length ? `<br><span class="tag">Табу: ${esc(c.f.join(', '))}</span>` : ''}<br><span class="ex">${esc(c.e)}</span>${c.id[0] === 'u' ? ` <button class="chip" onclick="delCard('${c.id}')">Видалити</button>` : ''}</p>`).join('')}</details>` : '';
-    }).join('')}
+    const l = all().filter(c => c.c == i);
+    return l.length ? `<details class="panel" ${openCats.has(i) ? 'open' : ''} ontoggle="this.open?openCats.add(${i}):openCats.delete(${i})"><summary><b>${n}</b> (${l.length})</summary>${l.map(c => `<p><b>${esc(c.w)}</b> <span class="tag">${L[c.l - 1]}</span>${c.f && c.f.length ? `<br><span class="tag">Табу: ${esc(c.f.join(', '))}</span>` : ''}<br><span class="ex">${esc(c.e)}</span>${c.id[0] === 'u' ? ` <button class="chip" onclick="delCard('${c.id}')">Видалити</button>` : ''}</p>`).join('')}</details>` : '';
+}).join('')}
 <button onclick="go('menu')">Назад</button>`,
 
     ready: () => {
@@ -356,10 +367,11 @@ ${C.map((n, i) => {
     <div class="card-zone">
         <div class="card ${fl ? 'flash' : ''} ${paused ? 'paused' : ''}" id="cd">
             ${paused
-            ? `<div class="w">Пауза</div><div class="card-hint">Натисніть «Продовжити», щоб повернутися до картки</div>`
-            : `<div class="w">${esc(c.w)}</div>
+                ? `<div class="w">Пауза</div><div class="card-hint">Натисніть «Продовжити», щоб повернутися до картки</div>`
+                : `<div class="w">${esc(c.w)}</div>
                    ${(st.taboo !== false && c.f && c.f.length) ? `<ul>${c.f.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
                    ${tr ? `<div class="card-hint">${esc(c.e)}</div>` : ''}`}
+            <span class="card-wm">Bible Alias · ${AUTHOR.tag}</span>
         </div>
     </div>
 
@@ -468,6 +480,7 @@ function startRound() {
     if (!card) { go('settings'); return; }
     R = { ok: [], sk: [], card, dur: st.dur, left: st.dur * 1000, end: Date.now() + st.dur * 1000, paused: false, fl: false, lastSec: st.dur };
     clearInterval(tm);
+    sfx.start();
     go('play');
 }
 
@@ -486,7 +499,7 @@ function tick() {
         const sec = Math.ceil(R.left / 1000);
         if (sec !== R.lastSec) {
             R.lastSec = sec;
-            if (sec <= 5 && sec > 0) sfx.tick();
+            if (sec <= 5 && sec > 0) sfx.tick(sec);
         }
         const t = $('tm'), p = $('pb'), b = $('box');
         if (t) t.textContent = sec;
@@ -582,6 +595,7 @@ function nextRound() {
 function finish() {
     g = null;
     save();
+    sfx.win();
     go('final');
 }
 
@@ -616,7 +630,7 @@ async function installApp() {
     draw();
 }
 
-// Живі свайпи картки
+// Живі свайпи картки (із захистом крайніх 24px під системний змах)
 let sx = 0, sy = 0, tracking = false, dragged = false;
 
 document.addEventListener('touchstart', e => {
@@ -632,7 +646,6 @@ document.addEventListener('touchstart', e => {
         tracking = false;
     }
 }, { passive: true });
-
 
 document.addEventListener('touchmove', e => {
     if (!tracking || scr !== 'play' || !R || R.paused) return;
@@ -679,65 +692,7 @@ document.addEventListener('touchend', e => {
     }
 }, { passive: true });
 
-// Подія встановлення PWA
-window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault();
-    deferredInstall = e;
-    if (scr === 'menu') draw();
-});
-
-window.addEventListener('appinstalled', () => {
-    deferredInstall = null;
-    if (scr === 'menu') draw();
-});
-
-// Ініціалізація словника та Service Worker
-async function init() {
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
-    let data = null;
-    try {
-        const res = await fetch('./words.json');
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        data = await res.json();
-        sv('ba_dict_cache', data);
-    } catch {
-        data = ld('ba_dict_cache', null);
-    }
-
-    if (!data || !Array.isArray(data.cards)) {
-        $('app').innerHTML = `
-            <h1>Bible Alias</h1>
-            <div class="panel">
-                <p class="badt"><b>Не вдалося завантажити words.json</b></p>
-                <p>Якщо файл відкрито напряму з диска (<code>file://</code>), браузер блокує завантаження JSON. Запустіть проєкт через локальний сервер (наприклад, <code>python -m http.server</code> або Live Server) чи GitHub Pages.</p>
-            </div>`;
-        return;
-    }
-
-    C = data.categories;
-    L = data.levels;
-    RAW = data.cards;
-
-    // Підключаємо нові категорії, якщо словник розширився
-    const knownCount = ld('ba_cat_count', 0);
-    if (!st.cats.length) {
-        st.cats = C.map((_, i) => i);
-    } else if (C.length > knownCount) {
-        for (let i = knownCount; i < C.length; i++) {
-            if (!st.cats.includes(i)) st.cats.push(i);
-        }
-    }
-    sv('ba_cat_count', C.length);
-    save();
-    draw();
-}
-
-// Системна навігація змахами (Android APK + PWA) і автопауза
-const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-
+// Системна навігація змахами та автопауза
 function autoPause() {
     if (scr === 'play' && R && !R.train && !R.paused && !R.done) {
         pause();
@@ -792,6 +747,61 @@ if (CapApp) {
     window.addEventListener('popstate', () => {
         if (scr !== 'menu') handleBack(false);
     });
+}
+
+// Подія встановлення PWA
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstall = e;
+    if (scr === 'menu') draw();
+});
+
+window.addEventListener('appinstalled', () => {
+    deferredInstall = null;
+    if (scr === 'menu') draw();
+});
+
+// Ініціалізація словника та Service Worker
+async function init() {
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let data = null;
+    try {
+        const res = await fetch('./words.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json();
+        sv('ba_dict_cache', data);
+    } catch {
+        data = ld('ba_dict_cache', null);
+    }
+
+    if (!data || !Array.isArray(data.cards)) {
+        $('app').innerHTML = `
+            <h1>Bible Alias</h1>
+            <div class="panel">
+                <p class="badt"><b>Не вдалося завантажити words.json</b></p>
+                <p>Запустіть проєкт через локальний сервер (<code>python -m http.server</code>) або GitHub Pages.</p>
+            </div>`;
+        return;
+    }
+
+    C = data.categories;
+    L = data.levels;
+    RAW = data.cards;
+
+    const knownCount = ld('ba_cat_count', 0);
+    if (!st.cats.length) {
+        st.cats = C.map((_, i) => i);
+    } else if (C.length > knownCount) {
+        for (let i = knownCount; i < C.length; i++) {
+            if (!st.cats.includes(i)) st.cats.push(i);
+        }
+    }
+    sv('ba_cat_count', C.length);
+    save();
+    draw();
 }
 
 init();

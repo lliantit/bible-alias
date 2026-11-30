@@ -1,4 +1,4 @@
-const CACHE = 'bible-alias-v1';
+const CACHE = 'bible-alias-v5';
 const ASSETS = [
     './',
     './index.html',
@@ -53,7 +53,6 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Зовнішні ресурси (наприклад, Google Fonts): кеш + тихий fallback офлайн
     event.respondWith(
         caches.open(CACHE).then(async cache => {
             const cached = await cache.match(req);

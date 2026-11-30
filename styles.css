@@ -18,6 +18,7 @@ html, body {
     min-height: 100%;
     margin: 0;
     padding: 0;
+    background: var(--navy);
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
@@ -50,21 +51,9 @@ h1, h2, .serif {
     overflow: hidden;
 }
 
-html, body {
-    min-height: 100%;
-    margin: 0;
-    padding: 0;
-    background: var(--navy);
-    overflow-x: hidden;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
-}
-
 #app:has(> h1) {
     justify-content: center;
-    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
 }
 
 .loading {
@@ -75,24 +64,18 @@ html, body {
 }
 
 h1 {
-    font-size: clamp(36px, 11vw, 56px);
-    margin: .2em 0 .05em;
+    font-size: clamp(48px, 14vw, 68px);
+    margin: 0 0 28px;
     color: var(--gold);
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.05;
+    letter-spacing: .01em;
 }
 
 h2 {
     font-size: clamp(24px, 7vw, 32px);
     margin: .2em 0 .5em;
     color: var(--gold);
-}
-
-.sub {
-    text-align: center;
-    opacity: .8;
-    margin-bottom: 20px;
-    font-size: 18px;
 }
 
 button, .btn {
@@ -229,7 +212,7 @@ input, select, textarea {
     background: var(--cream);
     color: var(--ink);
     border-radius: 24px;
-    padding: 24px 16px;
+    padding: 24px 16px 34px;
     text-align: center;
     box-shadow: 0 8px 0 #b8923a, 0 16px 30px #0007;
     animation: pop .22s;
@@ -307,6 +290,18 @@ input, select, textarea {
     font-style: italic;
     max-width: 320px;
     line-height: 1.35;
+}
+
+.card-wm {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    font-size: 11px;
+    letter-spacing: .04em;
+    color: var(--ink);
+    opacity: .28;
+    pointer-events: none;
 }
 
 .hud {
@@ -504,6 +499,19 @@ td:last-child, th:last-child {
 .install-btn {
     border-style: dashed;
     opacity: .92;
+}
+
+.credit {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 13px;
+    opacity: .68;
+}
+
+.credit a {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 700;
 }
 
 @keyframes pop {

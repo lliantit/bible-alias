@@ -69,6 +69,7 @@ jobs:
                   <item name="android:navigationBarColor">#12213f</item>
                   <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
                   <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
               </style>
 
               <style name="AppTheme.NoActionBar" parent="AppTheme">
@@ -90,25 +91,44 @@ jobs:
 
           import android.graphics.Color;
           import android.os.Bundle;
+          import android.view.View;
           import android.view.Window;
+          import android.view.WindowManager;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
+              private void applyDarkSystemBars() {
                   Window window = getWindow();
                   WindowCompat.setDecorFitsSystemWindows(window, true);
+                  window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+                  window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
                   window.setStatusBarColor(Color.parseColor("#12213f"));
                   window.setNavigationBarColor(Color.parseColor("#12213f"));
-                  WindowInsetsControllerCompat controller =
-                      WindowCompat.getInsetsController(window, window.getDecorView());
+
+                  View decor = window.getDecorView();
+                  int flags = decor.getSystemUiVisibility();
+                  flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                  decor.setSystemUiVisibility(flags);
+
+                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
                   if (controller != null) {
                       controller.setAppearanceLightStatusBars(false);
                       controller.setAppearanceLightNavigationBars(false);
                   }
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  applyDarkSystemBars();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  applyDarkSystemBars();
               }
           }
           EOF
