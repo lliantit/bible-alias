@@ -3,7 +3,7 @@ let L = [];
 let RAW = [];
 
 const AUTHOR = {
-    label: 'created by ILLIA Mykhaliyk',
+    label: 'created by ILLIA Mykhaliuk',
     link: 'https://www.instagram.com/qwerty_illia'
 };
 
@@ -12,6 +12,31 @@ const EXCLUDED_DEF_CATS = new Set([
     'Єврейські слова СЗ',
     'Біблійні образи та притчі'
 ]);
+
+const TEAM_POOL = [
+    'Сіль землі', 'Світло світу', 'Леви Юди', 'Рибалки людей',
+    'Ковчег Ноя', 'Сурми Єрихону', 'Сини Грому', 'Добрі самаряни',
+    'Стовп вогняний', 'Гірчичне зерно', 'Оливкова гілка', 'Мудрі будівничі',
+    'Праща Давида', 'Вифлеємська зірка', 'Кедри Лівану', 'Жива вода',
+    'Сівачі слова', 'Вірні вартові', 'Дім на скелі', 'Манна небесна',
+    'Шлях істини', 'Голуби миру', 'Вогняна колісниця', 'Дерево життя'
+];
+
+function getDaySeed() {
+    const d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+function seededShuf(arr, seed) {
+    const a = [...arr];
+    let s = (seed >>> 0) || 1;
+    for (let i = a.length - 1; i > 0; i--) {
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        const j = s % (i + 1);
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
 
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -39,9 +64,12 @@ let g = ld('ba_game', null);
 let trainQ = [];
 let R = null;
 let scr = 'menu';
+let setTab = 'game';
 let tm = null;
 let openCats = new Set();
 let deferredInstall = null;
+let rollOffset = 0;
+let dailyTeams = seededShuf(TEAM_POOL, getDaySeed());
 
 if (g && !(Array.isArray(g.teams) && g.teams.length >= 2)) {
     g = null;
@@ -202,7 +230,8 @@ if (CapStatusBar) {
 const hasGame = () => !!(g && !g.finished && Array.isArray(g.teams) && g.teams.length >= 2);
 const all = () => [...RAW, ...custom];
 const pool = () => all().filter(c => st.cats.includes(c.c) && st.lv.includes(c.l));
-const tname = i => (st.names[i] || '').trim() || 'Команда ' + (i + 1);
+const dailyName = i => dailyTeams[i % dailyTeams.length] || ('Команда ' + (i + 1));
+const tname = i => (st.names[i] || '').trim() || dailyName(i);
 const shuf = a => {
     a = [...a];
     for (let i = a.length - 1; i > 0; i--) {
@@ -220,6 +249,14 @@ const header = (title, badge = '', back = true) => `
     <div class="head-right">${badge ? `<span class="head-pill">${badge}</span>` : ''}</div>
 </div>`;
 
+function rerollTeams() {
+    rollOffset++;
+    dailyTeams = seededShuf(TEAM_POOL, getDaySeed() + rollOffset * 7919);
+    st.names = [];
+    save();
+    draw();
+}
+
 function go(s, fromPop = false) {
     if (s !== 'play') clearInterval(tm);
     if (!CapApp && !fromPop && scr === 'menu' && s !== 'menu') {
@@ -227,6 +264,7 @@ function go(s, fromPop = false) {
     }
     scr = s;
     draw();
+    window.scrollTo(0, 0);
 }
 
 function save() {
@@ -287,7 +325,7 @@ const V = {
         <button onclick="startTrain()">Тренування без таймера</button>
         <button onclick="go('rules')">Правила</button>
         <button onclick="go('catalog')">Каталог слів (${all().length})</button>
-        <button onclick="go('settings')">Налаштування</button>
+        <button onclick="setTab='game';go('settings')">Налаштування</button>
         ${deferredInstall ? `<button class="install-btn" onclick="installApp()">Встановити додаток</button>` : ''}
     </div>
 </div>
@@ -314,12 +352,27 @@ ${header('Правила')}
     settings: () => `
 ${header('Налаштування', `${pool().length} слів`)}
 <div class="scr-body">
+    <div class="seg-tabs">
+        <button class="seg-tab ${setTab === 'game' ? 'on' : ''}" onclick="setTab='game';draw()">Гра</button>
+        <button class="seg-tab ${setTab === 'dict' ? 'on' : ''}" onclick="setTab='dict';draw()">Словник (${st.cats.length}/${C.length})</button>
+    </div>
+
+    ${setTab === 'game' ? `
     <div class="panel">
         <label style="margin-top:0">Кількість команд</label>
         <div class="chips eq-5">${[2, 3, 4, 5, 6].map(n => `<button class="chip ${st.n == n ? 'on' : ''}" onclick="st.n=${n};save();draw()">${n}</button>`).join('')}</div>
-        ${Array.from({ length: st.n }, (_, i) => `<label>Команда ${i + 1}</label><input value="${esc(st.names[i] || '')}" placeholder="Команда ${i + 1}" oninput="st.names[${i}]=this.value;save()">`).join('')}
+
+        <div class="lbl-row">
+            <label>Назви команд</label>
+            <button class="mini-link" onclick="rerollTeams()">🎲 Інші назви</button>
+        </div>
+        <div class="grid-2">
+            ${Array.from({ length: st.n }, (_, i) => `<input class="team-input" aria-label="Команда ${i + 1}" value="${esc(st.names[i] || '')}" placeholder="${esc(dailyName(i))}" oninput="st.names[${i}]=this.value;save()">`).join('')}
+        </div>
+
         <label>Тривалість раунду</label>
         <div class="chips eq-4">${[30, 60, 90, 120].map(n => `<button class="chip ${st.dur == n ? 'on' : ''}" onclick="st.dur=${n};save();draw()">${n} с</button>`).join('')}</div>
+
         <div class="grid-2">
             <div>
                 <label>Очки перемоги</label>
@@ -330,23 +383,25 @@ ${header('Налаштування', `${pool().length} слів`)}
                 <input type="number" min="0" max="100" value="${st.lim}" oninput="st.lim=Math.max(0,+this.value||0);save()">
             </div>
         </div>
+
         <label>Заборонені слова (табу)</label>
         <div class="grid-2">
             <button class="chip ${st.taboo !== false ? 'on' : ''}" onclick="st.taboo=true;save();draw()">З табу</button>
             <button class="chip ${st.taboo === false ? 'on' : ''}" onclick="st.taboo=false;save();draw()">Без табу</button>
         </div>
+
         <label>Штраф за пропуск</label>
         <div class="grid-2">
             <button class="chip ${st.pen ? 'on' : ''}" onclick="st.pen=true;save();draw()">−1 очко</button>
             <button class="chip ${!st.pen ? 'on' : ''}" onclick="st.pen=false;save();draw()">Без штрафу</button>
         </div>
+
         <label>Звук і вібрація</label>
         <div class="grid-2">
             <button class="chip ${st.sound !== false ? 'on' : ''}" onclick="st.sound=true;save();sfx.ok();draw()">Увімкнено</button>
             <button class="chip ${st.sound === false ? 'on' : ''}" onclick="st.sound=false;save();draw()">Вимкнено</button>
         </div>
-    </div>
-
+    </div>` : `
     <div class="panel">
         <label style="margin-top:0">Рівень складності</label>
         <div class="grid-2">${L.map((n, i) => `<button class="chip ${st.lv.includes(i + 1) ? 'on' : ''}" onclick="tog(st.lv,${i + 1});save();draw()">${n}</button>`).join('')}</div>
@@ -355,11 +410,11 @@ ${header('Налаштування', `${pool().length} слів`)}
             <button class="mini-link" onclick="togAllCats()">${st.cats.length === C.length ? 'Зняти всі' : 'Обрати всі'}</button>
         </div>
         <div class="chips">${C.map((n, i) => `<button class="chip ${st.cats.includes(i) ? 'on' : ''}" onclick="tog(st.cats,${i});save();draw()">${n}</button>`).join('')}</div>
-    </div>
+    </div>`}
 </div>
 <div class="scr-foot sticky">
     <div class="row">
-        <button onclick="go('menu')">Назад</button>
+        <button onclick="save();go('menu')">Зберегти</button>
         <button class="pri" onclick="newGame()">Почати гру</button>
     </div>
 </div>`,
@@ -499,6 +554,7 @@ ${header('Фінал', '', false)}
 function newGame() {
     if (!pool().length) {
         alert('Немає карток за вибраними категоріями й рівнями. Змініть налаштування.');
+        setTab = 'dict';
         go('settings');
         return;
     }
@@ -535,11 +591,12 @@ function draw1(isTrain, avoidId) {
 function startTrain() {
     if (!pool().length) {
         alert('Немає карток за вибраними категоріями й рівнями.');
+        setTab = 'dict';
         go('settings');
         return;
     }
     const card = draw1(true);
-    if (!card) { go('settings'); return; }
+    if (!card) { setTab = 'dict'; go('settings'); return; }
     R = { train: 1, ok: [], sk: [], card, left: 0, dur: st.dur, paused: false, fl: false };
     go('play');
 }
@@ -547,11 +604,12 @@ function startTrain() {
 function startRound() {
     if (!pool().length) {
         alert('Немає карток за вибраними категоріями й рівнями. Змініть налаштування.');
+        setTab = 'dict';
         go('settings');
         return;
     }
     const card = draw1(false);
-    if (!card) { go('settings'); return; }
+    if (!card) { setTab = 'dict'; go('settings'); return; }
     R = { ok: [], sk: [], card, dur: st.dur, left: st.dur * 1000, end: Date.now() + st.dur * 1000, paused: false, fl: false, lastSec: st.dur };
     clearInterval(tm);
     sfx.start();

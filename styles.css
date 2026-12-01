@@ -19,7 +19,7 @@ html, body {
     margin: 0;
     padding: 0;
     background: var(--navy);
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
     -webkit-user-select: none;
@@ -41,7 +41,7 @@ h1, .serif {
     max-width: 540px;
     min-height: 100dvh;
     margin: 0 auto;
-    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0;
     display: flex;
     flex-direction: column;
 }
@@ -49,6 +49,7 @@ h1, .serif {
 #app.is-play {
     height: 100dvh;
     overflow: hidden;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Уніфікований нативний хедер сторінок */
@@ -57,12 +58,12 @@ h1, .serif {
     top: 0;
     z-index: 6;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(40px, 1fr) auto minmax(40px, 1fr);
     align-items: center;
     gap: 8px;
     margin: calc(-12px - env(safe-area-inset-top, 0px)) -16px 14px;
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 12px;
-    background: rgba(18, 33, 63, 0.94);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 12px;
+    background: rgba(18, 33, 63, 0.95);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-bottom: 1px solid rgba(212, 168, 75, 0.18);
@@ -84,8 +85,8 @@ h1, .serif {
 .scr-head h2 {
     margin: 0;
     font-family: inherit;
-    font-size: 19px;
-    font-weight: 700;
+    font-size: clamp(22px, 6vw, 26px);
+    font-weight: 800;
     color: var(--cream);
     letter-spacing: .01em;
     text-align: center;
@@ -105,7 +106,7 @@ h1, .serif {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 22px;
+    font-size: 24px;
     line-height: 1;
 }
 
@@ -115,7 +116,7 @@ h1, .serif {
     color: var(--gold);
     background: rgba(212, 168, 75, 0.14);
     border: 1px solid rgba(212, 168, 75, 0.28);
-    padding: 5px 10px;
+    padding: 4px 9px;
     border-radius: 999px;
     white-space: nowrap;
 }
@@ -124,6 +125,7 @@ h1, .serif {
     flex: 1;
     display: flex;
     flex-direction: column;
+    padding-bottom: 6px;
 }
 
 .scr-body.center {
@@ -133,16 +135,52 @@ h1, .serif {
 
 .scr-foot {
     margin-top: auto;
-    padding-top: 12px;
+    padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px));
     flex-shrink: 0;
 }
 
 .scr-foot.sticky {
     position: sticky;
     bottom: 0;
-    background: linear-gradient(180deg, rgba(18, 33, 63, 0) 0%, rgba(18, 33, 63, 0.94) 18%, #12213f 100%);
-    padding: 18px 0 calc(4px + env(safe-area-inset-bottom, 0px));
-    z-index: 5;
+    margin: auto -16px 0;
+    background: rgba(18, 33, 63, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(212, 168, 75, 0.18);
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 6;
+}
+
+/* Вкладки у налаштуваннях */
+.seg-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--navy2);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid #2a4373;
+    margin-bottom: 12px;
+}
+
+.seg-tab {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: rgba(246, 240, 224, 0.75);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.seg-tab:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.seg-tab.on {
+    background: var(--gold);
+    color: var(--ink);
 }
 
 .menu-main {
@@ -169,10 +207,10 @@ h1 {
 }
 
 h2 {
-    font-size: 22px;
+    font-size: 24px;
     margin: 0 0 12px;
     color: var(--cream);
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1.2;
 }
 
@@ -185,7 +223,7 @@ button, .btn {
     padding: 12px 18px;
     border-radius: 14px;
     cursor: pointer;
-    min-height: 52px;
+    min-height: 50px;
     transition: transform .12s, background .2s;
     touch-action: manipulation;
 }
@@ -243,8 +281,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .panel {
     background: var(--navy2);
     border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
     overflow: visible;
     border: 1px solid #2a4373;
 }
@@ -290,8 +328,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 label {
     display: block;
     font-weight: 700;
-    margin: 12px 0 6px;
-    font-size: 15px;
+    margin: 11px 0 6px;
+    font-size: 14px;
 }
 
 .lbl-row {
@@ -299,7 +337,7 @@ label {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin: 14px 0 8px;
+    margin: 12px 0 6px;
 }
 
 .lbl-row label {
@@ -307,7 +345,7 @@ label {
 }
 
 .mini-link {
-    min-height: 32px;
+    min-height: 30px;
     padding: 4px 10px;
     font-size: 12px;
     border-radius: 10px;
@@ -318,13 +356,23 @@ label {
 input, select, textarea {
     width: 100%;
     font: inherit;
-    padding: 12px;
+    padding: 10px 12px;
     border-radius: 10px;
     border: 2px solid #3b4f7a;
     background: var(--navy);
     color: var(--cream);
     user-select: text;
     -webkit-user-select: text;
+}
+
+.team-input {
+    font-size: 15px;
+    padding: 10px 11px;
+}
+
+.team-input::placeholder {
+    color: rgba(246, 240, 224, 0.84);
+    opacity: 1;
 }
 
 .chips {
@@ -351,9 +399,10 @@ input, select, textarea {
 }
 
 .chip {
-    min-height: 42px;
-    padding: 6px 14px;
+    min-height: 40px;
+    padding: 6px 13px;
     font-weight: 500;
+    font-size: 15px;
     border-radius: 22px;
     border-width: 1px;
     white-space: normal;
@@ -684,7 +733,7 @@ tr.active-team td:first-child {
 
 .credit {
     margin-top: auto;
-    padding-top: 16px;
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
     text-align: center;
     font-size: 13px;
     opacity: .72;
