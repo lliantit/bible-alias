@@ -7,12 +7,33 @@ const AUTHOR = {
     link: 'https://www.instagram.com/qwerty_illia'
 };
 
+const EXCLUDED_DEF_CATS = new Set([
+    'Грецькі слова НЗ',
+    'Єврейські слова СЗ',
+    'Біблійні образи та притчі'
+]);
+
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
-const DEF = { n: 2, names: [], dur: 60, target: 30, cats: [], lv: [1, 2, 3, 4], lim: 0, pen: true, taboo: true, sound: true };
-let st = { ...DEF, ...ld('ba_set', {}) };
+const DEF = {
+    v: 2,
+    n: 2,
+    names: [],
+    dur: 60,
+    target: 30,
+    cats: [],
+    lv: [1, 2],
+    lim: 0,
+    pen: false,
+    taboo: false,
+    sound: true
+};
+
+const savedSet = ld('ba_set', null);
+const needDefCats = !(savedSet && savedSet.v === DEF.v);
+let st = !needDefCats ? { ...DEF, ...savedSet } : { ...DEF };
 let custom = ld('ba_custom', []);
 let g = ld('ba_game', null);
 let trainQ = [];
@@ -192,6 +213,13 @@ const shuf = a => {
 };
 const $ = id => document.getElementById(id);
 
+const header = (title, badge = '', back = true) => `
+<div class="scr-head">
+    <div class="head-left">${back ? `<button class="head-back" aria-label="Назад" onclick="go('menu')">‹</button>` : ''}</div>
+    <h2>${title}</h2>
+    <div class="head-right">${badge ? `<span class="head-pill">${badge}</span>` : ''}</div>
+</div>`;
+
 function go(s, fromPop = false) {
     if (s !== 'play') clearInterval(tm);
     if (!CapApp && !fromPop && scr === 'menu' && s !== 'menu') {
@@ -268,7 +296,7 @@ const V = {
 </footer>`,
 
     rules: () => `
-<div class="scr-head"><h2>Правила</h2></div>
+${header('Правила')}
 <div class="scr-body">
     <div class="panel">
         <p>Команди грають по черзі. Один гравець пояснює слова з картки, решта команди вгадує.</p>
@@ -284,17 +312,14 @@ const V = {
 </div>`,
 
     settings: () => `
-<div class="scr-head">
-    <h2>Налаштування</h2>
-    <span class="tag">Карток: ${pool().length}</span>
-</div>
+${header('Налаштування', `${pool().length} слів`)}
 <div class="scr-body">
     <div class="panel">
         <label style="margin-top:0">Кількість команд</label>
-        <div class="chips eq">${[2, 3, 4, 5, 6].map(n => `<button class="chip ${st.n == n ? 'on' : ''}" onclick="st.n=${n};save();draw()">${n}</button>`).join('')}</div>
+        <div class="chips eq-5">${[2, 3, 4, 5, 6].map(n => `<button class="chip ${st.n == n ? 'on' : ''}" onclick="st.n=${n};save();draw()">${n}</button>`).join('')}</div>
         ${Array.from({ length: st.n }, (_, i) => `<label>Команда ${i + 1}</label><input value="${esc(st.names[i] || '')}" placeholder="Команда ${i + 1}" oninput="st.names[${i}]=this.value;save()">`).join('')}
         <label>Тривалість раунду</label>
-        <div class="chips eq">${[30, 60, 90, 120].map(n => `<button class="chip ${st.dur == n ? 'on' : ''}" onclick="st.dur=${n};save();draw()">${n} с</button>`).join('')}</div>
+        <div class="chips eq-4">${[30, 60, 90, 120].map(n => `<button class="chip ${st.dur == n ? 'on' : ''}" onclick="st.dur=${n};save();draw()">${n} с</button>`).join('')}</div>
         <div class="grid-2">
             <div>
                 <label>Очки перемоги</label>
@@ -340,10 +365,7 @@ const V = {
 </div>`,
 
     catalog: () => `
-<div class="scr-head">
-    <h2>Каталог слів</h2>
-    <span class="tag">${all().length} слів</span>
-</div>
+${header('Каталог слів', `${all().length}`)}
 <div class="scr-body">
     <div class="panel">
         <b>Додати власну картку</b>
@@ -376,10 +398,7 @@ const V = {
     ready: () => {
         const sc = g.teams.map((t, i) => `<tr class="${i === g.cur ? 'active-team' : ''}"><td>${esc(t)}</td><td>${g.scores[i]} / ${st.target}</td></tr>`).join('');
         return `
-<div class="scr-head">
-    <h2>Підготуйтеся</h2>
-    <span class="tag">Раунд ${g.rounds + 1}</span>
-</div>
+${header('Підготуйтеся', `Раунд ${g.rounds + 1}`)}
 <div class="scr-body center">
     <div class="panel">
         <div class="ready-hero">
@@ -441,10 +460,7 @@ const V = {
         const badge = s => s === 'ok' ? '<span class="res-badge ok">✔ +1</span>' : s === 'sk' ? `<span class="res-badge sk">⏭ ${st.pen ? '−1' : '0'}</span>` : '<span class="res-badge ign">✕ 0</span>';
         const cls = s => s === 'ok' ? 'good' : s === 'sk' ? 'badt' : 'muted';
         return `
-<div class="scr-head">
-    <h2>Результати раунду</h2>
-    <span class="tag">${esc(r.teamName)}</span>
-</div>
+${header('Результати', `${pts > 0 ? '+' : ''}${pts}`, false)}
 <div class="scr-body">
     <div class="panel">
         <p class="serif" style="font-size:24px;margin:0">${esc(r.teamName)}: <b style="color:var(--gold)">${pts > 0 ? '+' : ''}${pts}</b></p>
@@ -464,7 +480,7 @@ const V = {
     final: () => {
         const o = R.teams.map((t, i) => ({ t, s: R.scores[i] })).sort((a, b) => b.s - a.s);
         return `
-<div class="scr-head"><h2>Фінал</h2></div>
+${header('Фінал', '', false)}
 <div class="scr-body center">
     <div class="panel">
         <div class="win">🏆 ${esc(o[0].t)}</div>
@@ -846,11 +862,11 @@ async function init() {
     RAW = data.cards;
 
     const knownCount = ld('ba_cat_count', 0);
-    if (!st.cats.length) {
-        st.cats = C.map((_, i) => i);
+    if (needDefCats) {
+        st.cats = C.map((name, i) => EXCLUDED_DEF_CATS.has(name) ? -1 : i).filter(i => i >= 0);
     } else if (C.length > knownCount) {
         for (let i = knownCount; i < C.length; i++) {
-            if (!st.cats.includes(i)) st.cats.push(i);
+            if (!EXCLUDED_DEF_CATS.has(C[i]) && !st.cats.includes(i)) st.cats.push(i);
         }
     }
     sv('ba_cat_count', C.length);
