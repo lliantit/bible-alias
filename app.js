@@ -3,9 +3,8 @@ let L = [];
 let RAW = [];
 
 const AUTHOR = {
-    name: 'Ілля Михалюк',
-    tag: '@qwerty_illia',
-    link: 'https://github.com/lliantit/bible-alias'
+    label: 'created by ILLIA Mykhaliyk',
+    link: 'https://www.instagram.com/qwerty_illia'
 };
 
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -247,18 +246,20 @@ function syncRoundState() {
 
 const V = {
     menu: () => `
-<h1>Bible Alias</h1>
-<div class="stack">
-    ${hasGame() ? `<button class="pri big" onclick="go('ready')">Продовжити гру</button>` : ''}
-    <button class="${hasGame() ? '' : 'pri '}big" onclick="newGame()">Нова гра</button>
-    <button onclick="startTrain()">Тренування без таймера</button>
-    <button onclick="go('rules')">Правила</button>
-    <button onclick="go('catalog')">Каталог слів (${all().length})</button>
-    <button onclick="go('settings')">Налаштування</button>
-    ${deferredInstall ? `<button class="install-btn" onclick="installApp()">Встановити додаток</button>` : ''}
+<div class="menu-main">
+    <h1>Bible Alias</h1>
+    <div class="stack">
+        ${hasGame() ? `<button class="pri big" onclick="go('ready')">Продовжити гру</button>` : ''}
+        <button class="${hasGame() ? '' : 'pri '}big" onclick="newGame()">Нова гра</button>
+        <button onclick="startTrain()">Тренування без таймера</button>
+        <button onclick="go('rules')">Правила</button>
+        <button onclick="go('catalog')">Каталог слів (${all().length})</button>
+        <button onclick="go('settings')">Налаштування</button>
+        ${deferredInstall ? `<button class="install-btn" onclick="installApp()">Встановити додаток</button>` : ''}
+    </div>
 </div>
 <footer class="credit">
-    Створив <a href="${AUTHOR.link}" target="_blank" rel="noopener">${AUTHOR.name}</a>
+    <a href="${AUTHOR.link}" target="_blank" rel="noopener">${AUTHOR.label}</a>
 </footer>`,
 
     rules: () => `
@@ -270,7 +271,6 @@ const V = {
     <p><b>Вгадано</b> (свайп праворуч) — +1 очко. <b>Пропустити</b> (свайп ліворуч) — −1 очко, якщо штраф увімкнено.</p>
     <p>На екрані результатів можна натиснути на будь-яке слово, щоб виправити помилкове натискання (Вгадано / Пропуск / Скасовано).</p>
     <p>Гра триває, доки одна з команд не набере потрібну кількість очок наприкінці повного кола раундів. Якщо в лідерів нічия — граємо далі.</p>
-    <p class="tag" style="margin-top:16px">Автор проєкту: <b>${AUTHOR.name}</b> (${AUTHOR.tag})</p>
 </div>
 <button onclick="go('menu')">Назад</button>`,
 
@@ -371,7 +371,6 @@ ${C.map((n, i) => {
                 : `<div class="w">${esc(c.w)}</div>
                    ${(st.taboo !== false && c.f && c.f.length) ? `<ul>${c.f.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
                    ${tr ? `<div class="card-hint">${esc(c.e)}</div>` : ''}`}
-            <span class="card-wm">Bible Alias · ${AUTHOR.tag}</span>
         </div>
     </div>
 
