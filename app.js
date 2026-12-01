@@ -27,7 +27,6 @@ if (g && !(Array.isArray(g.teams) && g.teams.length >= 2)) {
     sv('ba_game', null);
 }
 
-// М'які акустичні звуки (Web Audio API)
 const sfx = (() => {
     let ctx = null;
     let master = null;
@@ -219,6 +218,12 @@ function tog(arr, v) {
     i >= 0 ? arr.splice(i, 1) : arr.push(v);
 }
 
+function togAllCats() {
+    st.cats = st.cats.length === C.length ? [] : C.map((_, i) => i);
+    save();
+    draw();
+}
+
 function calcPts(items) {
     let ok = 0, sk = 0;
     for (const it of items) {
@@ -263,90 +268,133 @@ const V = {
 </footer>`,
 
     rules: () => `
-<h2>Правила</h2>
-<div class="panel">
-    <p>Команди грають по черзі. Один гравець пояснює слова з картки, решта команди вгадує.</p>
-    <p>Не можна називати саме слово, його частини та однокореневі слова, а також показувати його буквами чи жестами-написанням.</p>
-    <p>Якщо увімкнено режим <b>табу-слів</b>, під основним словом указано заборонені підказки — їх також не можна вживати під час пояснення.</p>
-    <p><b>Вгадано</b> (свайп праворуч) — +1 очко. <b>Пропустити</b> (свайп ліворуч) — −1 очко, якщо штраф увімкнено.</p>
-    <p>На екрані результатів можна натиснути на будь-яке слово, щоб виправити помилкове натискання (Вгадано / Пропуск / Скасовано).</p>
-    <p>Гра триває, доки одна з команд не набере потрібну кількість очок наприкінці повного кола раундів. Якщо в лідерів нічия — граємо далі.</p>
+<div class="scr-head"><h2>Правила</h2></div>
+<div class="scr-body">
+    <div class="panel">
+        <p>Команди грають по черзі. Один гравець пояснює слова з картки, решта команди вгадує.</p>
+        <p>Не можна називати саме слово, його частини та однокореневі слова, а також показувати його буквами чи жестами-написанням.</p>
+        <p>Якщо увімкнено режим <b>табу-слів</b>, під основним словом указано заборонені підказки — їх також не можна вживати під час пояснення.</p>
+        <p><b>Вгадано</b> (свайп праворуч) — +1 очко. <b>Пропустити</b> (свайп ліворуч) — −1 очко, якщо штраф увімкнено.</p>
+        <p>На екрані результатів можна натиснути на будь-яке слово, щоб виправити помилкове натискання (Вгадано / Пропуск / Скасовано).</p>
+        <p>Гра триває, доки одна з команд не набере потрібну кількість очок наприкінці повного кола раундів. Якщо в лідерів нічия — граємо далі.</p>
+    </div>
 </div>
-<button onclick="go('menu')">Назад</button>`,
+<div class="scr-foot sticky">
+    <button style="width:100%" onclick="go('menu')">Назад</button>
+</div>`,
 
     settings: () => `
-<h2>Налаштування</h2>
-<div class="panel">
-    <label>Кількість команд</label>
-    <div class="chips">${[2, 3, 4, 5, 6].map(n => `<button class="chip ${st.n == n ? 'on' : ''}" onclick="st.n=${n};save();draw()">${n}</button>`).join('')}</div>
-    ${Array.from({ length: st.n }, (_, i) => `<label>Назва команди ${i + 1}</label><input value="${esc(st.names[i] || '')}" placeholder="Команда ${i + 1}" oninput="st.names[${i}]=this.value;save()">`).join('')}
-    <label>Тривалість раунду</label>
-    <div class="chips">${[30, 60, 90, 120].map(n => `<button class="chip ${st.dur == n ? 'on' : ''}" onclick="st.dur=${n};save();draw()">${n} с</button>`).join('')}</div>
-    <label>Очки для перемоги</label>
-    <input type="number" min="5" max="200" value="${st.target}" oninput="st.target=Math.max(1,+this.value||30);save()">
-    <label>Карток за раунд (0 — без обмеження)</label>
-    <input type="number" min="0" max="100" value="${st.lim}" oninput="st.lim=Math.max(0,+this.value||0);save()">
-    <label>Заборонені слова (табу)</label>
-    <div class="chips">
-        <button class="chip ${st.taboo !== false ? 'on' : ''}" onclick="st.taboo=true;save();draw()">З табу-словами</button>
-        <button class="chip ${st.taboo === false ? 'on' : ''}" onclick="st.taboo=false;save();draw()">Без табу-слів</button>
+<div class="scr-head">
+    <h2>Налаштування</h2>
+    <span class="tag">Карток: ${pool().length}</span>
+</div>
+<div class="scr-body">
+    <div class="panel">
+        <label style="margin-top:0">Кількість команд</label>
+        <div class="chips eq">${[2, 3, 4, 5, 6].map(n => `<button class="chip ${st.n == n ? 'on' : ''}" onclick="st.n=${n};save();draw()">${n}</button>`).join('')}</div>
+        ${Array.from({ length: st.n }, (_, i) => `<label>Команда ${i + 1}</label><input value="${esc(st.names[i] || '')}" placeholder="Команда ${i + 1}" oninput="st.names[${i}]=this.value;save()">`).join('')}
+        <label>Тривалість раунду</label>
+        <div class="chips eq">${[30, 60, 90, 120].map(n => `<button class="chip ${st.dur == n ? 'on' : ''}" onclick="st.dur=${n};save();draw()">${n} с</button>`).join('')}</div>
+        <div class="grid-2">
+            <div>
+                <label>Очки перемоги</label>
+                <input type="number" min="5" max="200" value="${st.target}" oninput="st.target=Math.max(1,+this.value||30);save()">
+            </div>
+            <div>
+                <label>Ліміт карток (0 — ∞)</label>
+                <input type="number" min="0" max="100" value="${st.lim}" oninput="st.lim=Math.max(0,+this.value||0);save()">
+            </div>
+        </div>
+        <label>Заборонені слова (табу)</label>
+        <div class="grid-2">
+            <button class="chip ${st.taboo !== false ? 'on' : ''}" onclick="st.taboo=true;save();draw()">З табу</button>
+            <button class="chip ${st.taboo === false ? 'on' : ''}" onclick="st.taboo=false;save();draw()">Без табу</button>
+        </div>
+        <label>Штраф за пропуск</label>
+        <div class="grid-2">
+            <button class="chip ${st.pen ? 'on' : ''}" onclick="st.pen=true;save();draw()">−1 очко</button>
+            <button class="chip ${!st.pen ? 'on' : ''}" onclick="st.pen=false;save();draw()">Без штрафу</button>
+        </div>
+        <label>Звук і вібрація</label>
+        <div class="grid-2">
+            <button class="chip ${st.sound !== false ? 'on' : ''}" onclick="st.sound=true;save();sfx.ok();draw()">Увімкнено</button>
+            <button class="chip ${st.sound === false ? 'on' : ''}" onclick="st.sound=false;save();draw()">Вимкнено</button>
+        </div>
     </div>
-    <label>Штраф за пропуск</label>
-    <div class="chips">
-        <button class="chip ${st.pen ? 'on' : ''}" onclick="st.pen=true;save();draw()">−1 очко</button>
-        <button class="chip ${!st.pen ? 'on' : ''}" onclick="st.pen=false;save();draw()">Без штрафу</button>
-    </div>
-    <label>Звук і вібрація</label>
-    <div class="chips">
-        <button class="chip ${st.sound !== false ? 'on' : ''}" onclick="st.sound=true;save();sfx.ok();draw()">Увімкнено</button>
-        <button class="chip ${st.sound === false ? 'on' : ''}" onclick="st.sound=false;save();draw()">Вимкнено</button>
+
+    <div class="panel">
+        <label style="margin-top:0">Рівень складності</label>
+        <div class="grid-2">${L.map((n, i) => `<button class="chip ${st.lv.includes(i + 1) ? 'on' : ''}" onclick="tog(st.lv,${i + 1});save();draw()">${n}</button>`).join('')}</div>
+        <div class="lbl-row">
+            <label>Категорії (${st.cats.length}/${C.length})</label>
+            <button class="mini-link" onclick="togAllCats()">${st.cats.length === C.length ? 'Зняти всі' : 'Обрати всі'}</button>
+        </div>
+        <div class="chips">${C.map((n, i) => `<button class="chip ${st.cats.includes(i) ? 'on' : ''}" onclick="tog(st.cats,${i});save();draw()">${n}</button>`).join('')}</div>
     </div>
 </div>
-
-<div class="panel">
-    <label style="margin-top:0">Рівень складності</label>
-    <div class="chips">${L.map((n, i) => `<button class="chip ${st.lv.includes(i + 1) ? 'on' : ''}" onclick="tog(st.lv,${i + 1});save();draw()">${n}</button>`).join('')}</div>
-    <label>Категорії</label>
-    <div class="chips">${C.map((n, i) => `<button class="chip ${st.cats.includes(i) ? 'on' : ''}" onclick="tog(st.cats,${i});save();draw()">${n}</button>`).join('')}</div>
-    <p class="tag" style="margin-top:14px">Карток за вибором: ${pool().length}</p>
-</div>
-
-<div class="row">
-    <button onclick="go('menu')">Назад</button>
-    <button class="pri" onclick="newGame()">Почати гру</button>
+<div class="scr-foot sticky">
+    <div class="row">
+        <button onclick="go('menu')">Назад</button>
+        <button class="pri" onclick="newGame()">Почати гру</button>
+    </div>
 </div>`,
 
     catalog: () => `
-<h2>Каталог слів</h2>
-<div class="panel">
-    <b>Додати власну картку</b>
-    <label>Слово</label><input id="cw">
-    <label>Категорія</label><select id="cc">${C.map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select>
-    <label>Рівень</label><select id="cl">${L.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('')}</select>
-    <label>Заборонені слова (через кому, необов'язково)</label><input id="cf" placeholder="слово1, слово2, слово3">
-    <label>Пояснення</label><input id="ce">
-    <p class="badt" id="cmsg"></p>
-    <button class="pri" onclick="addCard()">Додати картку</button>
+<div class="scr-head">
+    <h2>Каталог слів</h2>
+    <span class="tag">${all().length} слів</span>
 </div>
-<p class="tag">Усього карток: ${all().length} (власних: ${custom.length}).</p>
-${C.map((n, i) => {
-    const l = all().filter(c => c.c == i);
-    return l.length ? `<details class="panel" ${openCats.has(i) ? 'open' : ''} ontoggle="this.open?openCats.add(${i}):openCats.delete(${i})"><summary><b>${n}</b> (${l.length})</summary>${l.map(c => `<p><b>${esc(c.w)}</b> <span class="tag">${L[c.l - 1]}</span>${c.f && c.f.length ? `<br><span class="tag">Табу: ${esc(c.f.join(', '))}</span>` : ''}<br><span class="ex">${esc(c.e)}</span>${c.id[0] === 'u' ? ` <button class="chip" onclick="delCard('${c.id}')">Видалити</button>` : ''}</p>`).join('')}</details>` : '';
-}).join('')}
-<button onclick="go('menu')">Назад</button>`,
+<div class="scr-body">
+    <div class="panel">
+        <b>Додати власну картку</b>
+        <label>Слово</label><input id="cw">
+        <div class="grid-2">
+            <div>
+                <label>Категорія</label>
+                <select id="cc">${C.map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select>
+            </div>
+            <div>
+                <label>Рівень</label>
+                <select id="cl">${L.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('')}</select>
+            </div>
+        </div>
+        <label>Заборонені слова (через кому, необов'язково)</label><input id="cf" placeholder="слово1, слово2, слово3">
+        <label>Пояснення</label><input id="ce">
+        <p class="badt" id="cmsg"></p>
+        <button class="pri" style="width:100%" onclick="addCard()">Додати картку</button>
+    </div>
+    <p class="tag">Власних карток: ${custom.length}.</p>
+    ${C.map((n, i) => {
+        const l = all().filter(c => c.c == i);
+        return l.length ? `<details class="panel" ${openCats.has(i) ? 'open' : ''} ontoggle="this.open?openCats.add(${i}):openCats.delete(${i})"><summary><span><b>${n}</b> <span class="tag">(${l.length})</span></span></summary>${l.map(c => `<p><b>${esc(c.w)}</b> <span class="tag">${L[c.l - 1]}</span>${c.f && c.f.length ? `<br><span class="tag">Табу: ${esc(c.f.join(', '))}</span>` : ''}<br><span class="ex">${esc(c.e)}</span>${c.id[0] === 'u' ? ` <button class="chip" onclick="delCard('${c.id}')">Видалити</button>` : ''}</p>`).join('')}</details>` : '';
+    }).join('')}
+</div>
+<div class="scr-foot sticky">
+    <button style="width:100%" onclick="go('menu')">Назад</button>
+</div>`,
 
     ready: () => {
-        const sc = g.teams.map((t, i) => `<tr><td>${esc(t)}</td><td>${g.scores[i]}</td></tr>`).join('');
+        const sc = g.teams.map((t, i) => `<tr class="${i === g.cur ? 'active-team' : ''}"><td>${esc(t)}</td><td>${g.scores[i]} / ${st.target}</td></tr>`).join('');
         return `
-<h2>Підготуйтеся</h2>
-<div class="panel">
-    <p class="serif" style="font-size:26px;margin:0">Грає: <b style="color:var(--gold)">${esc(g.teams[g.cur])}</b></p>
-    <p>Раунд ${g.rounds + 1}. Пояснювач бере телефон, команда відвертається від екрана.</p>
-    <table>${sc}</table>
+<div class="scr-head">
+    <h2>Підготуйтеся</h2>
+    <span class="tag">Раунд ${g.rounds + 1}</span>
 </div>
-<div class="stack">
-    <button class="pri big" onclick="startRound()">Старт</button>
-    <button onclick="go('menu')">У головне меню</button>
+<div class="scr-body center">
+    <div class="panel">
+        <div class="ready-hero">
+            <span class="ready-badge">Черга команди</span>
+            <div class="ready-team">${esc(g.teams[g.cur])}</div>
+            <p class="ready-hint">Пояснювач бере телефон, команда відвертається від екрана</p>
+        </div>
+        <table>${sc}</table>
+    </div>
+</div>
+<div class="scr-foot">
+    <div class="stack">
+        <button class="pri big" onclick="startRound()">Старт</button>
+        <button onclick="go('menu')">У головне меню</button>
+    </div>
 </div>`;
     },
 
@@ -393,30 +441,41 @@ ${C.map((n, i) => {
         const badge = s => s === 'ok' ? '<span class="res-badge ok">✔ +1</span>' : s === 'sk' ? `<span class="res-badge sk">⏭ ${st.pen ? '−1' : '0'}</span>` : '<span class="res-badge ign">✕ 0</span>';
         const cls = s => s === 'ok' ? 'good' : s === 'sk' ? 'badt' : 'muted';
         return `
-<h2>Результати раунду</h2>
-<div class="panel">
-    <p class="serif" style="font-size:24px;margin:0">${esc(r.teamName)}: <b style="color:var(--gold)">${pts > 0 ? '+' : ''}${pts}</b></p>
-    <p style="margin:6px 0 4px">Вгадано: ${ok} · Пропущено: ${sk}${st.pen ? ' (штраф −1)' : ''}</p>
-    ${r.items.length ? `<p class="tag" style="margin:0">Натисніть на слово, щоб змінити статус</p><div class="res-list">${r.items.map((it, i) => `<button class="res-item" onclick="toggleRes(${i})"><div><b class="${cls(it.s)}">${esc(it.c.w)}</b><div class="ex">${esc(it.c.e)}</div></div>${badge(it.s)}</button>`).join('')}</div>` : '<p class="tag">У цьому раунді не було зіграних карток.</p>'}
+<div class="scr-head">
+    <h2>Результати раунду</h2>
+    <span class="tag">${esc(r.teamName)}</span>
 </div>
-<div class="panel">
-    <b>Рахунок</b>
-    <table>${r.teams.map((t, i) => `<tr><td>${esc(t)}</td><td>${r.scores[i]}</td></tr>`).join('')}</table>
+<div class="scr-body">
+    <div class="panel">
+        <p class="serif" style="font-size:24px;margin:0">${esc(r.teamName)}: <b style="color:var(--gold)">${pts > 0 ? '+' : ''}${pts}</b></p>
+        <p style="margin:6px 0 4px">Вгадано: ${ok} · Пропущено: ${sk}${st.pen ? ' (штраф −1)' : ''}</p>
+        ${r.items.length ? `<p class="tag" style="margin:0">Натисніть на слово, щоб змінити статус</p><div class="res-list">${r.items.map((it, i) => `<button class="res-item" onclick="toggleRes(${i})"><div><b class="${cls(it.s)}">${esc(it.c.w)}</b><div class="ex">${esc(it.c.e)}</div></div>${badge(it.s)}</button>`).join('')}</div>` : '<p class="tag">У цьому раунді не було зіграних карток.</p>'}
+    </div>
+    <div class="panel">
+        <b>Рахунок</b>
+        <table>${r.teams.map((t, i) => `<tr><td>${esc(t)}</td><td>${r.scores[i]} / ${st.target}</td></tr>`).join('')}</table>
+    </div>
 </div>
-<button class="pri big" style="width:100%" onclick="${r.fin ? 'finish()' : 'nextRound()'}">${r.fin ? 'Підсумки гри' : 'Наступний раунд'}</button>`;
+<div class="scr-foot sticky">
+    <button class="pri big" style="width:100%" onclick="${r.fin ? 'finish()' : 'nextRound()'}">${r.fin ? 'Підсумки гри' : 'Наступний раунд'}</button>
+</div>`;
     },
 
     final: () => {
         const o = R.teams.map((t, i) => ({ t, s: R.scores[i] })).sort((a, b) => b.s - a.s);
         return `
-<h2>Фінал</h2>
-<div class="win">🏆 ${esc(o[0].t)}</div>
-<div class="panel">
-    <table>${o.map((x, i) => `<tr><td>${i + 1}. ${esc(x.t)}</td><td>${x.s}</td></tr>`).join('')}</table>
+<div class="scr-head"><h2>Фінал</h2></div>
+<div class="scr-body center">
+    <div class="panel">
+        <div class="win">🏆 ${esc(o[0].t)}</div>
+        <table>${o.map((x, i) => `<tr><td>${i + 1}. ${esc(x.t)}</td><td>${x.s}</td></tr>`).join('')}</table>
+    </div>
 </div>
-<div class="stack">
-    <button class="pri big" onclick="newGame()">Зіграти ще раз</button>
-    <button onclick="R=null;go('menu')">У головне меню</button>
+<div class="scr-foot">
+    <div class="stack">
+        <button class="pri big" onclick="newGame()">Зіграти ще раз</button>
+        <button onclick="R=null;go('menu')">У головне меню</button>
+    </div>
 </div>`;
     }
 };
@@ -629,7 +688,6 @@ async function installApp() {
     draw();
 }
 
-// Живі свайпи картки (із захистом крайніх 24px під системний змах)
 let sx = 0, sy = 0, tracking = false, dragged = false;
 
 document.addEventListener('touchstart', e => {
@@ -691,7 +749,6 @@ document.addEventListener('touchend', e => {
     }
 }, { passive: true });
 
-// Системна навігація змахами та автопауза
 function autoPause() {
     if (scr === 'play' && R && !R.train && !R.paused && !R.done) {
         pause();
@@ -748,7 +805,6 @@ if (CapApp) {
     });
 }
 
-// Подія встановлення PWA
 window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstall = e;
@@ -760,7 +816,6 @@ window.addEventListener('appinstalled', () => {
     if (scr === 'menu') draw();
 });
 
-// Ініціалізація словника та Service Worker
 async function init() {
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
         navigator.serviceWorker.register('./sw.js').catch(() => {});

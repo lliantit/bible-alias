@@ -1,4 +1,4 @@
-const CACHE = 'bible-alias-v7';
+const CACHE = 'bible-alias-v8';
 const ASSETS = [
     './',
     './index.html',
